@@ -4,7 +4,7 @@ import {
   isValidBase64,
 } from "niall-utils/encoding";
 import { formatLocaleDate } from "niall-utils/format";
-import { dom } from "niall-utils/ui";
+import { toAttrs, toElement } from "niall-utils/ui";
 
 import { valueParser, type ValueConfig } from "../../parser.ts";
 
@@ -22,7 +22,7 @@ export const datetimeParser = (cfg: ValueConfig<Date>) => {
             : getValue().toISOString(),
       getValue: el => new Date((el as HTMLInputElement).value),
       updateValue: el => {
-        (el as HTMLInputElement).value = formatLocaleDate(getValue());
+        (el as HTMLInputElement).value = formatLocaleDate(getValue()) ?? "";
       },
       html: (id, query, shortUrl) => {
         const initial =
@@ -32,13 +32,13 @@ export const datetimeParser = (cfg: ValueConfig<Date>) => {
               )
             : (externalCfg?.initial ?? externalCfg?.default ?? defaultValue);
 
-        const attrs = dom.toAttrs({
+        const attrs = toAttrs({
           ...(id != null && { id }),
-          value: formatLocaleDate(initial),
+          value: formatLocaleDate(initial) ?? "",
           ...cfg.attrs,
         });
 
-        const el = dom.toHtml(`<input type="datetime-local" ${attrs} />`);
+        const el = toElement(`<input type="datetime-local" ${attrs} />`);
 
         el.onchange = () => {
           onChange(new Date(el.value));

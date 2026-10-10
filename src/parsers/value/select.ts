@@ -1,5 +1,5 @@
 import { isOneOf } from "deep-guards";
-import { dom } from "niall-utils/ui";
+import { toAttrs, toElement } from "niall-utils/ui";
 
 import { hashKey } from "../../helpers.ts";
 import { valueParser, type ValueConfig } from "../../parser.ts";
@@ -43,13 +43,13 @@ export const selectParser = <const A extends readonly [string, ...string[]]>(
             ? externalCfg.initial
             : (externalCfg?.default ?? defaultValue));
 
-        const attrs = dom.toAttrs({ ...(id != null && { id }), ...cfg.attrs });
+        const attrs = toAttrs({ ...(id != null && { id }), ...cfg.attrs });
 
         const opts = cfg.options.map(
           opt => `<option value="${opt}">${opt}</option>`
         );
 
-        const el = dom.toHtml(`<select ${attrs}>${opts.join("")}</select>`);
+        const el = toElement(`<select ${attrs}>${opts.join("")}</select>`);
         el.value = initial;
 
         el.onchange = () => {

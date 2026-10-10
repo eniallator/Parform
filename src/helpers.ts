@@ -1,7 +1,7 @@
 import { tuple, type FillTuple } from "niall-utils/core";
 import { generator } from "niall-utils/data";
 import { base64FromUint, type Base64 } from "niall-utils/encoding";
-import { dom } from "niall-utils/ui";
+import { toElement } from "niall-utils/ui";
 
 export const configItem = (
   id: string,
@@ -9,7 +9,7 @@ export const configItem = (
   label?: string,
   title?: string
 ): HTMLDivElement => {
-  const itemEl = dom.toHtml(`
+  const itemEl = toElement(`
     <div class="config-item"${title ? ` title="${title}"` : ""}>
       ${label ? `<label for="${id}" class="wrap-text">${label}</label>` : ""}
     </div>
@@ -23,8 +23,7 @@ export const configItem = (
 const hashString = (str: string): number => {
   let hash = 0;
   for (let i = 0; i < str.length; i++) {
-    hash = (hash << 5) - hash + (str.codePointAt(i) as number);
-    hash &= hash; // Convert to 32bit integer
+    hash = Math.trunc(Math.imul(31, hash) + (str.codePointAt(i) as number));
   }
   return hash;
 };

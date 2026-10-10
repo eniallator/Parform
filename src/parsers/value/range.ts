@@ -1,4 +1,4 @@
-import { dom } from "niall-utils/ui";
+import { toAttrs, toElement } from "niall-utils/ui";
 
 import { valueParser, type ValueConfig } from "../../parser.ts";
 import { defaultNumber, numToStr } from "./number.ts";
@@ -22,13 +22,13 @@ export const rangeParser = (cfg: ValueConfig<number>) => {
             ? Number(query)
             : (externalCfg?.initial ?? externalCfg?.default ?? defaultValue);
 
-        const attrs = dom.toAttrs({
+        const attrs = toAttrs({
           ...(id != null && { id }),
           value: `${initial}`,
           ...cfg.attrs,
         });
 
-        const el = dom.toHtml(`<input type="range" ${attrs} />`);
+        const el = toElement(`<input type="range" ${attrs} />`);
 
         el.onchange = () => {
           onChange(Number(el.value));

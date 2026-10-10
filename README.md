@@ -242,8 +242,8 @@ pnpm test
 - **`SeriForm.getValue(id)`**: gets a specific parser's value.
 - **`SeriForm.getAllValues()`**: gets a record of type `Record<id, value>` of all the parsers.
 - **`SeriForm.setValue(id, value)`**: sets a specific parser's value.
-- **`SeriForm.addListener(callback, subscriptions?)`**: Register change listeners.
-- **`SeriForm.tellListeners(id?)`**: calls each listener, optionally filtering based on an id parameter in their subscriptions.
+- **`SeriForm.addListener(callback, subscriptions?)`**: Register change listeners for the given field ids (or every field if none are given). Returns an unsubscribe function.
+- **`SeriForm.tellListeners(id?)`**: re-notifies subscribers of the given field (or of every field if no id is given) with its current value.
 - **`SeriForm.serialiseToUrlParams()`**: Return current config as a URL query string segment.
 - **`SeriForm.addCopyToClipboardHandler(selector)`**: Add a share button.
 

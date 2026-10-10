@@ -1,6 +1,6 @@
 import { tuple } from "niall-utils/core";
 import { zip } from "niall-utils/data";
-import { dom } from "niall-utils/ui";
+import { getElement, toElement } from "niall-utils/ui";
 
 import type { InitParser, Parser } from "../../parser.ts";
 import {
@@ -39,7 +39,7 @@ const newRowFactory =
     expandable: boolean
   ): NewRow<F, ValueParsers<F>> =>
   ({ queryItems, initial, defaultValue, getValue, onChange, shortUrl }) => {
-    const rowEl = dom.toHtml(
+    const rowEl = toElement(
       `<tr>${
         expandable ? '<td><input data-selector type="checkbox" /></td>' : ""
       }</tr>`
@@ -104,6 +104,6 @@ export const tableParser = <const F extends FieldValues>(
     serialiseRow: (row, shortUrl) =>
       row.map(parser => parser.serialise?.(shortUrl) ?? null),
     isRowSelected: rowEl =>
-      dom.get<HTMLInputElement>("[data-selector]", rowEl).checked,
+      getElement<HTMLInputElement>("[data-selector]", rowEl).checked,
   });
 };

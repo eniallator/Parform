@@ -1,4 +1,4 @@
-import { dom } from "niall-utils/ui";
+import { toAttrs, toElement } from "niall-utils/ui";
 
 import {
   getPath,
@@ -66,12 +66,12 @@ export const when = <
         serialise: shortUrl =>
           visible ? (child.serialise?.(shortUrl) ?? null) : null,
         html: (id, query, shortUrl) => {
-          const attrs = dom.toAttrs({
+          const attrs = toAttrs({
             ...(id != null && { id }),
             ...(cfg.title != null && { title: cfg.title }),
             ...cfg.attrs,
           });
-          const wrapperEl = dom.toHtml(`<div ${attrs}></div>`);
+          const wrapperEl = toElement(`<div ${attrs}></div>`);
 
           childEl = child.html(id, query, shortUrl);
           wrapperEl.appendChild(childEl);

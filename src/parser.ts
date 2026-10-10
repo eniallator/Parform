@@ -1,5 +1,5 @@
 import type { Base64 } from "niall-utils/encoding";
-import { dom } from "niall-utils/ui";
+import { toAttrs } from "niall-utils/ui";
 
 import {
   getPath,
@@ -181,7 +181,7 @@ export const contentParser = <const Deps extends AnyDependencies = readonly []>(
   methods: ({ onChange, siblings }) => ({
     getValue: () => null as never,
     html: id => {
-      const attrs = dom.toAttrs({
+      const attrs = toAttrs({
         ...(id != null && { id }),
         ...(cfg.title != null && { title: cfg.title }),
         ...cfg.attrs,

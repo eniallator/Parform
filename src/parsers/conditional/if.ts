@@ -1,4 +1,4 @@
-import { dom } from "niall-utils/ui";
+import { toAttrs, toElement } from "niall-utils/ui";
 
 import {
   getPath,
@@ -91,12 +91,12 @@ export const ifParser = <
         },
         serialise: shortUrl => active?.parser.serialise?.(shortUrl) ?? null,
         html: (id, query, shortUrl) => {
-          const attrs = dom.toAttrs({
+          const attrs = toAttrs({
             ...(id != null && { id }),
             ...(cfg.title != null && { title: cfg.title }),
             ...cfg.attrs,
           });
-          const wrapperEl = dom.toHtml(`<div ${attrs}></div>`);
+          const wrapperEl = toElement(`<div ${attrs}></div>`);
 
           const evaluate = () => {
             const index =

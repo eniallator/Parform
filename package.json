@@ -1,6 +1,6 @@
 {
   "name": "seriform",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Small toolkit for parsing forms to/from query parameters with a nice API",
   "author": "eniallator",
   "license": "MIT",
@@ -64,21 +64,21 @@
   },
   "dependencies": {
     "deep-guards": "^1.4.0",
-    "niall-utils": "^3.0.0"
+    "niall-utils": "^4.0.0"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
-    "@types/node": "^26.6.2",
-    "@vitest/coverage-v8": "^5.0.1",
-    "happy-dom": "^20.14.5",
-    "oxlint": "^1.85.0",
-    "oxlint-tsgolint": "^7.0.2002",
-    "prettier": "^3.9.8",
-    "publint": "^0.3.24",
+    "@types/node": "^26.6.4",
+    "@vitest/coverage-v8": "^5.0.3",
+    "happy-dom": "^20.14.6",
+    "oxlint": "^1.87.0",
+    "oxlint-tsgolint": "^7.0.2003",
+    "prettier": "^3.9.9",
+    "publint": "^0.3.25",
     "tar": "^7.5.22",
     "typescript": "^7.0.2",
     "vite": "^8.3.0",
-    "vitest": "^5.0.1"
+    "vitest": "^5.0.3"
   }
 }

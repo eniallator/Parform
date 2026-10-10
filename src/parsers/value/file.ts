@@ -1,4 +1,4 @@
-import { dom } from "niall-utils/ui";
+import { getElement, toAttrs, toElement } from "niall-utils/ui";
 
 import { valueParser, type ValueConfig } from "../../parser.ts";
 
@@ -19,13 +19,13 @@ export const fileParser = (cfg: ValueConfig<string> & { text?: string }) => {
           currentValue = getValue();
         },
         html: (id, query) => {
-          const attrs = dom.toAttrs({
+          const attrs = toAttrs({
             ...(id != null && { id }),
             ...cfg.attrs,
             style: "display: none;",
           });
 
-          const el = dom.toHtml(`
+          const el = toElement(`
             <div class="file">
               <input type="file" ${attrs} />
               <button>${cfg.text ?? ""}</button>
@@ -38,14 +38,14 @@ export const fileParser = (cfg: ValueConfig<string> & { text?: string }) => {
             externalCfg?.default ??
             defaultValue;
 
-          const inp = dom.get<HTMLInputElement>("input", el);
+          const inp = getElement<HTMLInputElement>("input", el);
 
           inp.onchange = async () => {
             const contents = (await inp.files?.[0]?.text()) ?? null;
             if (contents != null) onChange((currentValue = contents));
           };
 
-          dom.get<HTMLButtonElement>("button", el).onclick = () => {
+          getElement<HTMLButtonElement>("button", el).onclick = () => {
             inp.click();
           };
 

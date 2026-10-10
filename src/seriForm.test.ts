@@ -110,6 +110,24 @@ describe("SeriForm", () => {
     expect(cb).toHaveBeenCalled();
   });
 
+  it("tellListeners without an id notifies listeners for every field", () => {
+    const cb = vi.fn();
+    seriform.addListener(cb);
+    seriform.tellListeners();
+
+    expect(cb).toHaveBeenCalledWith(seriform.getAllValues(), "foo");
+    expect(cb).toHaveBeenCalledWith(seriform.getAllValues(), "bar");
+  });
+
+  it("addListener returns an unsubscribe function", () => {
+    const cb = vi.fn();
+    const unsubscribe = seriform.addListener(cb);
+    unsubscribe();
+    seriform.tellListeners();
+
+    expect(cb).not.toHaveBeenCalled();
+  });
+
   // --- parser onChange / getValue ---
   it("parser onChange updates the value and notifies listeners when non-null", () => {
     const cb = vi.fn();

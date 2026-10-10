@@ -3,7 +3,7 @@ import {
   base64ToUint,
   isValidBase64,
 } from "niall-utils/encoding";
-import { dom } from "niall-utils/ui";
+import { toAttrs, toElement } from "niall-utils/ui";
 
 import { valueParser, type ValueConfig } from "../../parser.ts";
 
@@ -30,13 +30,13 @@ export const colorParser = (cfg: ValueConfig<string>) => {
               : query.toLowerCase()
             : (externalCfg?.initial ?? externalCfg?.default ?? defaultValue);
 
-        const attrs = dom.toAttrs({
+        const attrs = toAttrs({
           ...(id != null && { id }),
           value: `#${initial}`,
           ...cfg.attrs,
         });
 
-        const el = dom.toHtml(`<input type="color" ${attrs} />`);
+        const el = toElement(`<input type="color" ${attrs} />`);
         el.oninput = () => {
           onChange(el.value.slice(1).toLowerCase());
         };

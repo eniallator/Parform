@@ -1,10 +1,10 @@
-import { dom } from "niall-utils/ui";
+import { toAttrs, toElement } from "niall-utils/ui";
 
 import { valueParser, type ValueConfig } from "../../parser.ts";
 
 export const defaultNumber = (
   attrs?: Record<string, string | number | null>
-) => {
+): number => {
   const min = Number(attrs?.["min"] ?? 0);
   const max = Number(attrs?.["max"] ?? 100);
   const step = Number(attrs?.["step"] ?? 1);
@@ -12,7 +12,7 @@ export const defaultNumber = (
   return Math.ceil((max - min) / step) * step + min;
 };
 
-export const numToStr = (n: number) =>
+export const numToStr = (n: number): string =>
   [n, n.toExponential()]
     .map(encodeURIComponent)
     .reduce((a, b) => (a.length < b.length ? a : b));
@@ -37,13 +37,13 @@ export const numberParser = (cfg: ValueConfig<number>) => {
             ? Number(query)
             : (externalCfg?.initial ?? externalCfg?.default ?? defaultValue);
 
-        const attrs = dom.toAttrs({
+        const attrs = toAttrs({
           ...(id != null && { id }),
           value: `${initial}`,
           ...cfg.attrs,
         });
 
-        const el = dom.toHtml(`<input type="number" ${attrs} />`);
+        const el = toElement(`<input type="number" ${attrs} />`);
 
         el.onchange = () => {
           onChange(Number(el.value));

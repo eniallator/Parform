@@ -1,4 +1,4 @@
-import { dom } from "niall-utils/ui";
+import { toAttrs, toElement } from "niall-utils/ui";
 
 import { valueParser, type ValueConfig } from "../../parser.ts";
 
@@ -19,9 +19,9 @@ export const textParser = (cfg: ValueConfig<string> & { area?: boolean }) => {
         const initial =
           query ?? externalCfg?.initial ?? externalCfg?.default ?? defaultValue;
 
-        const attrs = dom.toAttrs({ ...(id != null && { id }), ...cfg.attrs });
+        const attrs = toAttrs({ ...(id != null && { id }), ...cfg.attrs });
 
-        const el = dom.toHtml(
+        const el = toElement(
           cfg.area
             ? `<textarea ${attrs}>${initial}</textarea>`
             : `<input type="text" value="${initial}" ${attrs} />`

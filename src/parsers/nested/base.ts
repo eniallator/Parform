@@ -1,6 +1,6 @@
 import { isExact, isNumber, isString, isUnionOf } from "deep-guards";
 import { mapFilter } from "niall-utils/functional";
-import { dom } from "niall-utils/ui";
+import { addListener, getElement, toAttrs, toElement } from "niall-utils/ui";
 
 import { decodeArray, encodeArray } from "../../encoding.ts";
 import { valueParser, type BaseConfig } from "../../parser.ts";
@@ -100,7 +100,7 @@ export const collectionParser = <Item extends NonNullable<unknown>, Row>(
             ),
       getValue: el => adapter.getValues(el, rows, expandable),
       updateValue: (el, shortUrl) => {
-        const containerEl = dom.get(adapter.containerSelector, el);
+        const containerEl = getElement(adapter.containerSelector, el);
         containerEl.innerHTML = "";
 
         const create = createRow(containerEl);
@@ -110,9 +110,9 @@ export const collectionParser = <Item extends NonNullable<unknown>, Row>(
         );
       },
       html: (id, query, shortUrl) => {
-        const attrs = dom.toAttrs({ id, class: classValue, ...rest });
+        const attrs = toAttrs({ id, class: classValue, ...rest });
 
-        const baseEl = dom.toHtml(`
+        const baseEl = toElement(`
           <div ${attrs}>
             <a class="heading" href="javascript:return false"${when(cfg.title != null)(` title="${cfg.title}"`)}>
               <span class="label">${cfg.label ?? ""}</span>
@@ -138,10 +138,10 @@ export const collectionParser = <Item extends NonNullable<unknown>, Row>(
           </div>
         `);
 
-        dom.addListener(dom.get(".heading", baseEl), "click", () => {
+        addListener(getElement(".heading", baseEl), "click", () => {
           baseEl.classList.toggle("collapsed");
         });
-        const containerEl = dom.get(adapter.containerSelector, baseEl);
+        const containerEl = getElement(adapter.containerSelector, baseEl);
         const create = createRow(containerEl);
         const params = rowParams(shortUrl);
 
@@ -161,7 +161,7 @@ export const collectionParser = <Item extends NonNullable<unknown>, Row>(
               );
 
         if (expandable) {
-          dom.get("button[data-action=delete]", baseEl).onclick = () => {
+          getElement("button[data-action=delete]", baseEl).onclick = () => {
             const newValue = mapFilter([...containerEl.children], (el, i) =>
               adapter.isRowSelected(el) ? null : getValue()[i]
             );
@@ -174,7 +174,7 @@ export const collectionParser = <Item extends NonNullable<unknown>, Row>(
             onChange(newValue);
           };
 
-          dom.get("button[data-action=add]", baseEl).onclick = () => {
+          getElement("button[data-action=add]", baseEl).onclick = () => {
             const idx = rows.length;
             const row = create(params(idx));
 

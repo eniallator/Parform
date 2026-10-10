@@ -7,6 +7,7 @@ import { runInherit } from "./lib/proc.mjs";
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 export function release(version) {
+  runInherit("pnpm", ["prepublish"], { cwd: repoRoot });
   runInherit("git", ["add", "."], { cwd: repoRoot });
   runInherit("git", ["commit", "-m", `Release ${version}`], { cwd: repoRoot });
   runInherit("git", ["tag", "-a", version, "-m", `Release ${version}`], {

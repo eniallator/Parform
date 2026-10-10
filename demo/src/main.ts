@@ -1,6 +1,6 @@
 import { typedToEntries } from "niall-utils/data";
 import { debounce } from "niall-utils/timing";
-import { dom } from "niall-utils/ui";
+import { addListener, getElement } from "niall-utils/ui";
 
 import {
   buttonContent,
@@ -232,12 +232,12 @@ const config = createParsers({
 export type Config =
   typeof config extends ResolvedParserObject<infer R> ? R : never;
 
-const configEl = dom.get("#config-ui");
-const valuesOutputEl = dom.get("#values-output");
-const urlOutputEl = dom.get("#url-output");
-const shareStatusEl = dom.get("#share-status");
-const toastEl = dom.get("#toast");
-const shortUrlToggleEl = dom.get<HTMLInputElement>("#short-url-toggle");
+const configEl = getElement("#config-ui");
+const valuesOutputEl = getElement("#values-output");
+const urlOutputEl = getElement("#url-output");
+const shareStatusEl = getElement("#share-status");
+const toastEl = getElement("#toast");
+const shortUrlToggleEl = getElement<HTMLInputElement>("#short-url-toggle");
 const root = document.documentElement;
 
 // Plain HTML, not a Seriform field - it decides which mode to build the *main* form in,
@@ -319,14 +319,14 @@ const mount = (shortUrl: boolean): void => {
 const hideShareStatus = debounce(() => {
   shareStatusEl.hidden = true;
 }, 1800);
-dom.addListener(dom.get("#share-button"), "click", () => {
+addListener(getElement("#share-button"), "click", () => {
   void navigator.clipboard.writeText(buildShareUrl());
 
   shareStatusEl.hidden = false;
   hideShareStatus();
 });
 
-dom.addListener(shortUrlToggleEl, "change", () => {
+addListener(shortUrlToggleEl, "change", () => {
   mount(shortUrlToggleEl.checked);
 });
 

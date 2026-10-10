@@ -1,4 +1,4 @@
-import { dom } from "niall-utils/ui";
+import { toElement } from "niall-utils/ui";
 
 import type { AnyDependencies } from "../dependency.ts";
 import { contentParser, type ContentConfig } from "../parser.ts";
@@ -12,5 +12,5 @@ export const headingContent = <
 ) =>
   contentParser(cfg, (_onChange, text, attrs) => {
     const tag = `h${cfg.level ?? 2}`;
-    return dom.toHtml(`<${tag} ${attrs}>${text}</${tag}>`);
+    return toElement(`<${tag} ${attrs}>${text}</${tag}>`);
   });

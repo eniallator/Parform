@@ -133,6 +133,21 @@ describe("datetimeParser", () => {
     expect(el.value).toBe(valueA);
   });
 
+  it("falls back to an empty value for invalid dates", () => {
+    const invalid = new Date(NaN);
+    const parser = datetimeParser({ default: invalid }).methods({
+      id: null,
+      onChange: vi.fn(),
+      getValue: vi.fn(() => invalid),
+    });
+    const el = document.createElement("input");
+    el.value = valueA;
+
+    parser.updateValue(el, false);
+    expect(el.value).toBe("");
+    expect(parser.html(null, null, false).getAttribute("value")).toBe("");
+  });
+
   it("getValue returns expected value", () => {
     const parser = datetimeParser({}).methods({
       id: null,

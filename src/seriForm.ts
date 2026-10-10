@@ -2,7 +2,7 @@ import { tuple, type UnionToPartial } from "niall-utils/core";
 import { mapObject, typedToEntries, type Entry } from "niall-utils/data";
 import type { Base64 } from "niall-utils/encoding";
 import { mapFilter, Option } from "niall-utils/functional";
-import { dom } from "niall-utils/ui";
+import { addListener, getElement } from "niall-utils/ui";
 
 import { FieldRegistry } from "./fieldRegistry.ts";
 import { configItem, hashKey, parseQuery } from "./helpers.ts";
@@ -32,10 +32,6 @@ export class SeriForm<const R extends AnyParserRecord> {
   private readonly hashLength: number | null;
   private readonly state: State<R>;
   private readonly registry = new FieldRegistry();
-  private readonly listeners: {
-    callback: (values: R, updatedId?: keyof R) => void;
-    subscriptions: Set<keyof R>;
-  }[] = [];
 
   constructor(
     initParsers: InitParserObject<R>,
@@ -75,9 +71,6 @@ export class SeriForm<const R extends AnyParserRecord> {
       this.state[id] = { parser, el, value };
 
       this.registry.register(id, () => this.state[id].value);
-      this.registry.subscribe([id], () => {
-        this.tellListeners(id);
-      });
     }
 
     for (const id in this.state) {
@@ -106,15 +99,25 @@ export class SeriForm<const R extends AnyParserRecord> {
   addListener(
     callback: (values: R, updatedId?: keyof R) => void,
     subscriptions: (keyof R)[] = []
-  ): void {
-    this.listeners.push({ callback, subscriptions: new Set(subscriptions) });
+  ): () => void {
+    const ids =
+      subscriptions.length > 0 ? subscriptions : Object.keys(this.state);
+    const unsubscribes = ids.map(id =>
+      this.registry.subscribe([id], () => {
+        callback(this.getAllValues(), id);
+      })
+    );
+    return () => {
+      unsubscribes.forEach(unsubscribe => {
+        unsubscribe();
+      });
+    };
   }
 
   tellListeners(id?: keyof R): void {
-    for (const { subscriptions, callback } of this.listeners) {
-      if (id == null || subscriptions.size === 0 || subscriptions.has(id)) {
-        callback(this.getAllValues(), id);
-      }
+    const ids = id != null ? [id] : Object.keys(this.state);
+    for (const id of ids) {
+      this.registry.notify(id as string, this.state[id].value);
     }
   }
 
@@ -132,7 +135,7 @@ export class SeriForm<const R extends AnyParserRecord> {
   }
 
   addCopyToClipboardHandler(selector: string) {
-    dom.addListener(dom.get(selector), "click", () => {
+    addListener(getElement(selector), "click", () => {
       const query = this.serialiseToUrlParams();
       const { protocol, host, pathname } = location;
       const shareUrl = `${protocol}//${host}${pathname}${

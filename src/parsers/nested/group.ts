@@ -1,7 +1,7 @@
 import { tuple } from "niall-utils/core";
 import { typedFromEntries, typedKeys, typedToEntries } from "niall-utils/data";
 import { mapFilter } from "niall-utils/functional";
-import { dom } from "niall-utils/ui";
+import { toAttrs, toElement } from "niall-utils/ui";
 
 import {
   resolveDependency,
@@ -177,12 +177,12 @@ export const groupParser = <
                 ? decodeShortRecord(query, hashLength ?? 2)
                 : decodeRecord(query);
 
-          const wrapperAttrs = dom.toAttrs({
+          const wrapperAttrs = toAttrs({
             ...(id != null && { id }),
             ...(title != null && { title }),
             ...attrs,
           });
-          const wrapperEl = dom.toHtml(`<div ${wrapperAttrs}></div>`);
+          const wrapperEl = toElement(`<div ${wrapperAttrs}></div>`);
 
           built.forEach(([key, childParser, initParser, childId]) => {
             const childQuery =
