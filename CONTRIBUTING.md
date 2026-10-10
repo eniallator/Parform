@@ -92,6 +92,17 @@ pnpm format:check  # verifies formatting without writing (used in CI)
 
 The project uses Prettier, plus `@ianvs/prettier-plugin-sort-imports` to sort/dedupe imports on format.
 
+### Running the Demo
+
+```bash
+pnpm demo          # dev server for the demo site under demo/
+pnpm demo:build    # production build
+pnpm demo:preview  # preview the production build
+```
+
+The demo (`demo/src/main.ts`) should showcase every public parser, content element and derived value. When you
+add or change one, update the demo to match.
+
 ### Finding Issues
 
 The previous steps can be combined into one, by using the following command (runs typecheck, lint, and a
@@ -115,7 +126,11 @@ The project is organized into logical modules:
 - **`src/parser.ts`** - Typed parser-creation helpers (`createParsers`, `valueParser`, `contentParser`)
 - **`src/dependency.ts`** - Path/dependency algebra, including the `dependency()` factory
 - **`src/derived.ts`** - Multi-dependency computed values (`derived`, `equals`, `satisfies`, `negate`)
+- **`src/fieldRegistry.ts`** - Registry used to track, read and subscribe to sibling fields by path
+- **`src/encoding.ts`** - Array/record encoding used by the collection and group parsers
 - **`src/helpers.ts`** - Internal helper methods
+- **`demo/`** - The live demo site
+- **`scripts/`** - Release and publish-check scripts (`.mjs`)
 - **`src/types.ts`** - Common types used for the library
 
 ### Writing Code
@@ -239,7 +254,8 @@ Before submitting, run:
 pnpm prepublish
 ```
 
-This runs the same checks that will run before publishing.
+This runs the same checks that will run before publishing (typecheck, lint, format check, build, tests, `publint`
+and `check-output`).
 
 ## Reporting Issues
 
@@ -256,6 +272,8 @@ When reporting bugs or suggesting features:
 When contributing features:
 
 - Update [README.md](README.md) if adding new public APIs or major features
+- Add an entry to [CHANGELOG.md](CHANGELOG.md) under `Unreleased`
+- Update the demo so it still showcases everything
 - Consider the clarity of type definitions for end users
 
 ## Questions?

@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Content elements as their own concept under `src/content`, also available via
+  the new `seriform/content` entry point: `paragraphContent`, `headingContent`,
+  `dividerContent`, `imageContent` and `rawHtmlContent`, alongside `buttonContent`.
+- Content `text` can be a `derived` value, which is re-rendered live when its
+  dependencies change.
+- Tests for `derived`, `parser` and the `selectParser` `hashLength` option.
+- `pnpm check-output` is now part of `prepublish`.
+
+### Changed
+
+- **Breaking:** `contentParser` now takes a content config and an
+  `initHtml(onChange, text, attrs)` function, instead of a bare element builder.
+- **Breaking:** `buttonContent` moved from `src/parsers/content` to `src/content`.
+- **Breaking:** requires `niall-utils` 4, whose `ui` helpers are now flat exports
+  (`getElement`, `toElement`, `toAttrs`, `addListener`) rather than a `dom` namespace.
+- The datetime parser falls back to an empty value for invalid dates, as
+  `formatLocaleDate` can now return `null`.
+- Release and check scripts were rewritten from shell scripts to `.mjs`.
+- The build uses a dedicated `tsconfig.build.json`.
+- The demo showcases every parser, content element and derived value.
+
 ## [2.0.0] - 2026-09-21
 
 ### Added
@@ -74,6 +99,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Initial release, extracted from the `@web-art/config-parser` package
   previously part of the `web-animation-template` project.
 
+[Unreleased]: https://github.com/eniallator/Seriform/compare/2.0.0...HEAD
 [2.0.0]: https://github.com/eniallator/Seriform/compare/1.3.1...2.0.0
 [1.3.1]: https://github.com/eniallator/Seriform/compare/1.3.0...1.3.1
 [1.3.0]: https://github.com/eniallator/Seriform/compare/1.2.0...1.3.0

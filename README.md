@@ -61,25 +61,43 @@ seriform.addListener(values => {
 - **`rangeParser`**: Slider input.
 - **`selectParser`**: Dropdown with `options`.
 
-All parsers accept common options: `label`, `title`, `default`, and `attrs` for HTML attributes.
+All parsers accept common options: `label`, `title`, `default`, and `attrs` for HTML attributes. `selectParser` additionally takes `hashLength` (default `2`), the length of the hash an option is shortened to in short URLs.
 
 ### Available Content Elements
 
 Content elements hold no value of their own (`getValue` is always `null`) — they're for static or interactive
 markup that doesn't participate in the form's data.
 
-- **`buttonContent`**: Button elements that trigger actions without modifying state.
-- **`paragraphContent`**: A `<p>` of static text.
-- **`headingContent`**: An `<h1>`-`<h6>` (`level`, default `2`).
+- **`buttonContent`**: Button elements that trigger actions without modifying state (the button's `text` is its label).
+- **`paragraphContent`**: A `<p>` of `text`.
+- **`headingContent`**: An `<h1>`-`<h6>` of `text` (`level`, default `2`).
 - **`dividerContent`**: An `<hr>`.
 - **`imageContent`**: An `<img>` (`src`/`alt` go through `attrs`).
 - **`rawHtmlContent`**: A wrapper `<div>` with arbitrary `html`.
+
+They're also importable on their own from `seriform/content`.
+
+The `text` of `buttonContent`, `paragraphContent` and `headingContent` is either a plain string or a `derived` value, which is recomputed and re-rendered live whenever any of the fields it depends on change:
+
+```typescript
+const config = createParsers({
+  capacity: rangeParser({ default: 100, attrs: { min: "0", max: "500" } }),
+  summary: paragraphContent({
+    text: derived(
+      capacity => `Room for up to ${capacity} people.`,
+      dependency<number>()("capacity")
+    ),
+  }),
+});
+```
 
 ### Available Collection Parsers
 
 - **`tableParser`**: Uses a `table` element, where it has a `fields` attribute which is a tuple of parsers, one for each column of the table.
 - **`listParser`**: Uses a `ul` element, where it has a `field` attribute which is the parser to use for each list item.
-- **`groupParser`**: Nests a set of `children` parsers (built with `createParsers`-style config) under a single id, serialising them together as one value.
+- **`groupParser`**: Nests a set of `children` parsers (built with `createParsers`-style config) under a single id, serialising them together as one value. Takes an optional `hashLength` (default `2`) for its children's keys in short URLs.
+
+`tableParser` and `listParser` take `default` (the initial rows), `expandable`, and `initialCollapsed` (render the collection collapsed until its heading is clicked).
 
 ### Conditional Parsers
 
@@ -95,7 +113,7 @@ A path is a tuple of keys locating a field relative to where the conditional par
 
 - **`equals(path, value)`**: True when the field at `path` currently equals `value`.
 - **`satisfies(path, test)`**: True when `test(value)` returns true for the field at `path`.
-- **`derived(fn, deps)`**: True when `fn` returns true, given every dependency's resolved value — for a condition spanning more than one field, built from paths via `dependency<T>()(...path)`.
+- **`derived(fn, ...deps)`**: A value computed by `fn` from every dependency's resolved value, passed positionally — for a condition spanning more than one field (returning a boolean), or for [derived content text](#available-content-elements). Dependencies are built from paths via `dependency<T>()(...path)`.
 
 `unless` is just `when` with its `condition` run through **`negate(condition)`**, which inverts a `Derived<boolean, Deps>` without touching its dependencies.
 
@@ -121,7 +139,8 @@ const config = createParsers({
       {
         condition: derived(
           (plan, seats) => plan === "team" && seats > 5,
-          [dependency<string>()("plan"), dependency<number>()("seats")]
+          dependency<string>()("plan"),
+          dependency<number>()("seats")
         ),
         parser: textParser({ label: "Enterprise access", default: "" }),
       },
@@ -163,7 +182,7 @@ seriform.getValue("bar"); // Is type string
   - `serialise(shortUrl): string | null` — _(optional)_ return a compact query representation or `null` when equal to default. Omit this for read-only content (buttons, info panels, etc.).
   - `updateValue(el, shortUrl): void` — _(optional)_ (re)render/update DOM when the state changes. Omit alongside `serialise` for content-only parsers.
 
-There are some helpers for these: `valueParser<T>(...)` for parsers with a real, non-nullable value (`T extends NonNullable<unknown>`), and `contentParser(...)` for read-only content, whose value type is always `never`.
+There are some helpers for these: `valueParser<T>(methods, label?, title?, deps?)` for parsers with a real value, and `contentParser(cfg, initHtml)` for read-only content, whose value type is always `never`.
 
 `valueParser`'s init function receives a single context object: `{ id, onChange, getValue, externalCfg, siblings }`.\
 `siblings` (present when this parser lives inside a `createParsers` config) exposes `get(path)`/`getAbsolute(path)`/`subscribe(path, cb)`/`subscribeAbsolute(path, cb)` for reading or reacting to other fields by path — this is what powers the [conditional parsers](#conditional-parsers). `getAbsolute`/`subscribeAbsolute` resolve from the true root regardless of nesting; a plain `path`/`subscribe` call resolves relative to this field's own immediate scope, walking up one level per leading `".."` segment.
@@ -200,20 +219,24 @@ const uppercaseTextParser = valueParser<string>(
 
 Example — simple content parser (info button):
 
-```typescript
-const infoButton = contentParser((id, onChange) => {
-  const btn = document.createElement("button");
-  if (id != null) {
-    btn.id = id;
-  }
+`contentParser(cfg, initHtml)` takes the shared content config (`label`, `title`, `attrs` and `text`, which may be a `derived` value) plus an `initHtml(onChange, text, attrs)` function. It handles building the `id`/`title`/`attrs` attribute string and keeping a derived `text` in sync on the returned element's `textContent`, so `initHtml` only needs to place the already-resolved `text` and `attrs` into its markup. Calling `onChange` notifies listeners without changing any value.
 
-  btn.textContent = "Copy config";
-  btn.onclick = () => {
-    console.log("custom action");
-    onChange();
-  };
-  return btn;
-}, "Info");
+```typescript
+import { toElement } from "niall-utils/ui";
+
+const infoButton = (cfg: ContentConfig) =>
+  contentParser(cfg, (onChange, text, attrs) => {
+    const btn = toElement(`<button ${attrs}>${text}</button>`);
+    btn.onclick = () => {
+      console.log("custom action");
+      onChange();
+    };
+    return btn;
+  });
+
+const config = createParsers({
+  info: infoButton({ text: "Copy config", label: "Info" }),
+});
 ```
 
 ## Implementation notes
@@ -224,12 +247,16 @@ const infoButton = contentParser((id, onChange) => {
 
 ## Tests
 
-- Parser unit tests and config/state tests live alongside source files as `.test.ts` files. Run:
+- Parser unit tests and config/state tests live alongside source files as `.test.ts` files. 100% coverage is enforced per file. Run:
 
 ```bash
 pnpm typecheck
 pnpm test
 ```
+
+## Demo
+
+`pnpm demo` serves the [live demo](https://eniallator.github.io/Seriform/) locally. It wires up every built-in parser, content element, conditional parser and derived value in a single config — see [demo/src/main.ts](demo/src/main.ts).
 
 ## Common use cases
 

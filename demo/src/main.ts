@@ -1,11 +1,12 @@
 import { typedToEntries } from "niall-utils/data";
 import { debounce } from "niall-utils/timing";
-import { addListener, getElement } from "niall-utils/ui";
+import { addListener, getElement, toElement } from "niall-utils/ui";
 
 import {
   buttonContent,
   checkboxParser,
   colorParser,
+  contentParser,
   createParsers,
   datetimeParser,
   dependency,
@@ -18,6 +19,7 @@ import {
   ifParser,
   imageContent,
   listParser,
+  negate,
   numberParser,
   paragraphContent,
   rangeParser,
@@ -29,11 +31,22 @@ import {
   textParser,
   unless,
   when,
+  type AnyDependencies,
+  type ContentConfig,
   type ResolvedParserObject,
 } from "../../src/index.ts";
 
 const LOGO_PLACEHOLDER_SRC =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' rx='14' fill='%236366f1'/%3E%3C/svg%3E";
+
+// A custom content parser, built on the same `contentParser` helper the built-in content
+// elements use: it only has to place the already-resolved `text` and `attrs` into its markup.
+const badgeContent = <const Deps extends AnyDependencies = readonly []>(
+  cfg: ContentConfig<Deps>
+) =>
+  contentParser(cfg, (_onChange, text, attrs) =>
+    toElement(`<span class="badge" ${attrs}>${text}</span>`)
+  );
 
 const config = createParsers({
   "project-heading": headingContent({ text: "Project details", level: 3 }),
@@ -80,6 +93,19 @@ const config = createParsers({
       dependency<string>()("visibility"),
       dependency<boolean>()("is-public")
     ),
+  }),
+  "not-live-badge": when({
+    condition: negate(
+      derived(
+        (visibility, isPublic) => visibility === "public" && isPublic,
+        dependency<string>()("visibility"),
+        dependency<boolean>()("is-public")
+      )
+    ),
+    label: "Launch status",
+    title:
+      "A custom content parser, shown while the project is NOT both public and published immediately - negate() inverts a multi-dependency condition",
+    parser: badgeContent({ text: "Not live yet" }),
   }),
   announcement: when({
     condition: equals(["visibility"], "public"),
@@ -166,6 +192,15 @@ const config = createParsers({
           text: "Owner is on call for the first hour after launch.",
         }),
       }),
+      "root-note": when({
+        condition: equals(["~", "is-public"], true),
+        label: "Published note",
+        title:
+          "Resolved from the true root via '~', regardless of how deeply this group is nested",
+        parser: paragraphContent({
+          text: "This launch skips the internal review stage.",
+        }),
+      }),
     },
   }),
   team: tableParser({
@@ -203,6 +238,7 @@ const config = createParsers({
   tags: listParser({
     label: "Tags",
     expandable: true,
+    initialCollapsed: true,
     field: textParser({ default: "" }),
     default: ["beta", "internal"],
   }),

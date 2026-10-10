@@ -106,6 +106,20 @@ describe("selectParser", () => {
     );
   });
 
+  it("hashLength controls the length of the shortUrl hash", () => {
+    const parser = selectParser({ options, hashLength: 4 }).methods({
+      id: null,
+      onChange: vi.fn(),
+      getValue: vi.fn(() => valueA),
+    });
+    const short = parser.serialise(true);
+
+    expect(short).toHaveLength(4);
+    expect((parser.html(null, short, true) as HTMLSelectElement).value).toBe(
+      valueA
+    );
+  });
+
   it("serialise returns null if value matches default", () => {
     const parser = selectParser({ default: valueA, options }).methods({
       id: null,
