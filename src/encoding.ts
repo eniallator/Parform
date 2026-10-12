@@ -1,3 +1,4 @@
+import { tuple } from "niall-utils/core";
 import { generator } from "niall-utils/data";
 import {
   base64FromUint,
@@ -6,7 +7,7 @@ import {
 } from "niall-utils/encoding";
 import { slidingWindow } from "niall-utils/math";
 
-export const encodeArray = (arrays: (string | null | undefined)[]): string =>
+export const encodeArray = (arrays: (string | null)[]): string =>
   arrays
     .map(
       item =>
@@ -40,14 +41,12 @@ export const decodeArray = (data: string): (string | null)[] => {
   return arrays.map(arr => (arr.length > 0 ? arr : null));
 };
 
-export const encodeRecord = (
-  record: Record<string, string | null | undefined>
-): string =>
+export const encodeRecord = (record: Record<string, string | null>): string =>
   encodeArray(Object.entries(record).flatMap(([key, value]) => [key, value]));
 
 export const decodeRecord = (data: string): Record<string, string | null> =>
   Object.fromEntries(
-    slidingWindow(decodeArray(data), 2, 0, 2).map(
-      ([key, value]) => [key ?? "", value ?? null] as const
+    slidingWindow(decodeArray(data), 2, 0, 2).map(([key, value]) =>
+      tuple(key ?? "", value)
     )
   );

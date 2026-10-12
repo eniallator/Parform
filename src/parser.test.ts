@@ -17,7 +17,7 @@ describe("createParsers", () => {
 describe("valueParser", () => {
   it("bundles the methods, label, title and deps", () => {
     const methods = vi.fn();
-    const deps = [dependency<string>()("foo")] as const;
+    const deps = [dependency<string>()("foo")];
     const parser = valueParser<string, typeof deps>(
       methods,
       "Label",

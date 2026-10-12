@@ -14,24 +14,39 @@ export const PATH_ROOT: PathFlags.Root = "~";
 export type Path = readonly PropertyKey[];
 
 declare const dependencySymbol: unique symbol;
+declare const dependencyModeSymbol: unique symbol;
 
-export interface Dependency<T, P extends Path = Path> {
+/** What a dependency's `T` means: `"accepts"` is the type its consumer is prepared to receive (so
+ * it has to cover everything the path might resolve to, `undefined` included), `"value"` is a
+ * value the path's content is merely compared against (so it only has to fit within that type). */
+export type DependencyMode = "accepts" | "value";
+
+export interface Dependency<
+  T,
+  P extends Path = Path,
+  M extends DependencyMode = "accepts",
+> {
   readonly [dependencySymbol]: T;
+  readonly [dependencyModeSymbol]: M;
   readonly path: P;
 }
 
-export type AnyDependency = Dependency<unknown>;
+export type AnyDependency = Dependency<unknown, Path, DependencyMode>;
 export type AnyDependencies = readonly AnyDependency[];
 
 export const dependency =
   <T>() =>
-  <const P extends Path>(...path: P): Dependency<T, P> =>
-    ({ path }) as Dependency<T, P>;
+  <const P extends Path, M extends DependencyMode = "accepts">(
+    ...path: P
+  ): Dependency<T, P, M> =>
+    ({ path }) as Dependency<T, P, M>;
 
 /** Maps a tuple of `Dependency<T, P>` to the tuple of their `T`s, e.g. for spreading resolved
  * values positionally into a multi-dependency compute function. */
 export type DependencyValues<Deps extends AnyDependencies> = {
-  [K in keyof Deps]: Deps[K] extends Dependency<infer T> ? T : never;
+  [K in keyof Deps]: Deps[K] extends Dependency<infer T, Path, DependencyMode>
+    ? T
+    : never;
 };
 
 /** Cancels every adjacent `[key, ".."]` pair, left to right - a leftover leading `".."` means the
@@ -106,82 +121,74 @@ type IsDynamicArray<A extends readonly unknown[]> = number extends A["length"]
  * wider) real type, e.g. a `selectParser`'s `"a" | "b"` (`T extends Found`). Tuple-wrapped so a
  * union `Found` is checked as one whole type, not distributed member-by-member. Whichever
  * direction matches, `Found`'s own possible `undefined` (from indexing a dynamic array - see
- * {@link CheckArrayDepExists}) must still show up in `T` too - matching one specific case can't
+ * {@link ResolveValue}) must still show up in `T` too - matching one specific case can't
  * let a caller silently ignore that the value might not exist at all. */
-type Compatible<Found, T> = (
+type Compatible<Found, T, M extends DependencyMode> = (
   [Found] extends [T] ? true : [T] extends [Found] ? true : false
 ) extends true
-  ? undefined extends Found
-    ? undefined extends T
-      ? true
-      : false
-    : true
+  ? M extends "value"
+    ? true
+    : undefined extends Found
+      ? undefined extends T
+        ? true
+        : false
+      : true
   : false;
 
-/** Walks an already-resolved (no `".."` left) path down through `O`, checking existence and
- * type at each step. `Declared`/`Resolved` stay fixed for error reporting; `Remaining` shrinks. */
+declare const missingPathSymbol: unique symbol;
+
+/** Stands in for "this path doesn't exist" while resolving a value type, so it can't be confused
+ * with a value that exists but is `undefined`. */
+type MissingPath = typeof missingPathSymbol;
+
+/** The type found at `Remaining` below `V`, including `undefined` if any step along the way might
+ * not exist - `undefined` in `V` is stripped only to index into the rest, then unioned back into
+ * the result so it bubbles up to the final type. Indexing a dynamic array (a table's rows, a
+ * list's items) adds `undefined` itself, since its real length is a runtime fact; a fixed-width
+ * tuple needs no such widening - TS's own indexed access already resolves an out-of-range literal
+ * index to `undefined`, and an in-range one to the exact element type. Resolves to
+ * {@link MissingPath} (in the union) wherever a key doesn't exist. */
+type ResolveValue<V, Remaining extends Path> = Remaining extends readonly [
+  infer I extends PropertyKey,
+  ...infer Rest extends Path,
+]
+  ? | (undefined extends V ? undefined : never)
+    | ResolveStep<NonNullable<V>, I, Rest>
+  : V;
+
+type ResolveStep<
+  V,
+  I extends PropertyKey,
+  Rest extends Path,
+> = V extends AnyParserRecord
+  ? I extends keyof V
+    ? ResolveValue<V[I], Rest>
+    : MissingPath
+  : V extends readonly unknown[]
+    ? I extends keyof V
+      ? ResolveValue<
+          IsDynamicArray<V> extends true ? V[I] | undefined : V[I],
+          Rest
+        >
+      : MissingPath
+    : MissingPath;
+
+/** Checks an already-resolved (no `".."` left) path against `O`: existence, then type. */
 type CheckDepExists<
   O extends AnyParserRecord,
   Declared extends Path,
   Resolved extends Path,
-  Remaining extends Path,
   T,
-> = Remaining extends readonly [
-  infer I extends PropertyKey,
-  ...infer Rest extends Path,
-]
-  ? I extends keyof O
-    ? Rest extends readonly []
-      ? Compatible<O[I], T> extends true
+  M extends DependencyMode,
+> = Resolved extends readonly []
+  ? { pending: null }
+  : ResolveValue<O, Resolved> extends infer Found
+    ? [Extract<Found, MissingPath>] extends [never]
+      ? Compatible<Found, T, M> extends true
         ? { pending: null }
-        : DependencyError<Declared, Resolved, "type-mismatch", T, O[I]>
-      : NonNullable<O[I]> extends AnyParserRecord
-        ? CheckDepExists<NonNullable<O[I]>, Declared, Resolved, Rest, T>
-        : NonNullable<O[I]> extends readonly unknown[]
-          ? CheckArrayDepExists<NonNullable<O[I]>, Declared, Resolved, Rest, T>
-          : DependencyError<Declared, Resolved, "missing-path">
-    : DependencyError<Declared, Resolved, "missing-path">
-  : { pending: null };
-
-/** Continues {@link CheckDepExists}'s walk once the path has stepped into an array-valued field
- * - a table's rows, a list's items, or one table row's own fixed-width columns. A dynamic array's
- * real length isn't known at compile time, so indexing it might come up empty at runtime even
- * when the index looks in-range; `Found` is unioned with `undefined` to force whoever declares
- * such a dependency to account for that. A fixed-width tuple needs no such widening: TS's own
- * indexed access already resolves an out-of-range literal index to `undefined` on its own, and an
- * in-range one to the exact element type. */
-type CheckArrayDepExists<
-  A extends readonly unknown[],
-  Declared extends Path,
-  Resolved extends Path,
-  Remaining extends Path,
-  T,
-> = Remaining extends readonly [
-  infer I extends PropertyKey,
-  ...infer Rest extends Path,
-]
-  ? I extends keyof A
-    ? (
-        IsDynamicArray<A> extends true ? A[I] | undefined : A[I]
-      ) extends infer Found
-      ? Rest extends readonly []
-        ? Compatible<Found, T> extends true
-          ? { pending: null }
-          : DependencyError<Declared, Resolved, "type-mismatch", T, Found>
-        : NonNullable<Found> extends AnyParserRecord
-          ? CheckDepExists<NonNullable<Found>, Declared, Resolved, Rest, T>
-          : NonNullable<Found> extends readonly unknown[]
-            ? CheckArrayDepExists<
-                NonNullable<Found>,
-                Declared,
-                Resolved,
-                Rest,
-                T
-              >
-            : DependencyError<Declared, Resolved, "missing-path">
-      : never
-    : DependencyError<Declared, Resolved, "missing-path">
-  : { pending: null };
+        : DependencyError<Declared, Resolved, "type-mismatch", T, Found>
+      : DependencyError<Declared, Resolved, "missing-path">
+    : never;
 
 /** Per-dependency step of the per-container algorithm: resolve what this container's own `O`
  * can answer immediately, defer the rest (one `".."` hop consumed) for the parent to try. */
@@ -190,10 +197,14 @@ type ResolveDependency<
   Dep extends AnyDependency,
   IsRoot extends boolean,
 > =
-  Dep extends Dependency<infer T, infer Declared extends Path>
+  Dep extends Dependency<
+    infer T,
+    infer Declared extends Path,
+    infer M extends DependencyMode
+  >
     ? Declared extends readonly [PathFlags.Root, ...infer Rest extends Path]
       ? IsRoot extends true
-        ? CheckDepExists<O, Declared, Rest, Rest, T>
+        ? CheckDepExists<O, Declared, Rest, T, M>
         : { pending: Dep }
       : ResolvePath<Declared> extends infer Resolved extends Path
         ? Resolved extends readonly [
@@ -202,8 +213,8 @@ type ResolveDependency<
           ]
           ? IsRoot extends true
             ? DependencyError<Declared, Resolved, "missing-path">
-            : { pending: Dependency<T, Rest> }
-          : CheckDepExists<O, Declared, Resolved, Resolved, T>
+            : { pending: Dependency<T, Rest, M> }
+          : CheckDepExists<O, Declared, Resolved, T, M>
         : never
     : never;
 

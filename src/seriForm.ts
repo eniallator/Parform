@@ -137,8 +137,8 @@ export class SeriForm<const R extends AnyParserRecord> {
   addCopyToClipboardHandler(selector: string) {
     addListener(getElement(selector), "click", () => {
       const query = this.serialiseToUrlParams();
-      const { protocol, host, pathname } = location;
-      const shareUrl = `${protocol}//${host}${pathname}${
+      const { origin, pathname } = location;
+      const shareUrl = `${origin}${pathname}${
         query.length > 0 ? "?" + query : ""
       }`;
       void navigator.clipboard.writeText(shareUrl);

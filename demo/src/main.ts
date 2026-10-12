@@ -223,11 +223,11 @@ const config = createParsers({
   "team-lead-warning": when({
     condition: satisfies(
       ["team", 0, 2],
-      (active: boolean | undefined) => active !== true
+      (active: boolean | undefined) => active === false
     ),
     label: "Team lead inactive",
     title:
-      "Depends on team[0]'s Active column — a fixed-width column inside a table row is always a definite type, even though the row array itself is dynamic",
+      "Depends on team[0]'s Active column — the row array is dynamic, so team[0] may not exist and the dependency's type must be widened to `boolean | undefined`",
     parser: paragraphContent({
       text: derived(
         name => `⚠️ ${name ?? "The first team member"} is marked inactive.`,

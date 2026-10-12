@@ -303,7 +303,7 @@ describe("dependency paths into a listParser (dynamic array)", () => {
   const buildParser = () =>
     when({
       condition: satisfies(
-        ["numbers", 1] as const,
+        ["numbers", 1],
         (value: number | undefined) => value === 2
       ),
       parser: textParser({ default: "" }),
@@ -339,7 +339,7 @@ describe("dependency paths into a listParser (dynamic array)", () => {
 
     const outOfBounds = when({
       condition: satisfies(
-        ["numbers", 10] as const,
+        ["numbers", 10],
         (value: number | undefined) => value === undefined
       ),
       parser: textParser({ default: "" }),
@@ -372,7 +372,7 @@ describe("dependency paths into a tableParser (rows + fixed columns)", () => {
     registry.register("roster", () => roster);
 
     const parser = when({
-      condition: equals(["roster", 0, 1] as const, true),
+      condition: equals(["roster", 0, 1], true),
       parser: textParser({ default: "" }),
     }).methods({
       id: "conditional",
@@ -400,7 +400,7 @@ describe("dependency paths into a tableParser (rows + fixed columns)", () => {
 
     const parser = when({
       condition: satisfies(
-        ["roster", 1] as const,
+        ["roster", 1],
         (row: readonly [string, boolean] | undefined) => row?.[0] === "Bob"
       ),
       parser: textParser({ default: "" }),
@@ -427,7 +427,7 @@ describe("dependency paths into a tableParser (rows + fixed columns)", () => {
 
     const parser = when({
       condition: satisfies(
-        ["roster", 5] as const,
+        ["roster", 5],
         (row: readonly [string, boolean] | undefined) => row === undefined
       ),
       parser: textParser({ default: "" }),
@@ -472,18 +472,18 @@ describe("dependency paths as a real config (type-level integration)", () => {
       }),
       detail: when({
         condition: satisfies(
-          ["nested", "items", 0] as const,
+          ["nested", "items", 0],
           (value: number | undefined) => value === 1
         ),
         parser: textParser({ default: "" }),
       }),
       column: when({
-        condition: equals(["roster", 0, 1] as const, true),
+        condition: equals(["roster", 0, 1], true),
         parser: textParser({ default: "" }),
       }),
       row: when({
         condition: satisfies(
-          ["roster", 0] as const,
+          ["roster", 0],
           (row: readonly [string, boolean] | undefined) => row != null
         ),
         parser: textParser({ default: "" }),

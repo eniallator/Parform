@@ -5,10 +5,7 @@ import { derived, equals, negate, satisfies } from "./derived.ts";
 
 describe("derived", () => {
   it("keeps its dependencies and derives from all of their values together", () => {
-    const deps = [
-      dependency<number>()("a"),
-      dependency<number>()("b"),
-    ] as const;
+    const deps = [dependency<number>()("a"), dependency<number>()("b")];
     const sum = derived((a, b) => a + b, ...deps);
 
     expect(sum.deps).toStrictEqual(deps);

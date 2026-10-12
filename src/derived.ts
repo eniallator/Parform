@@ -36,13 +36,18 @@ export const satisfies = <T extends AnyParserValue, const P extends Path>(
   path: P,
   test: (value: T) => boolean
 ): Derived<boolean, readonly [Dependency<T, P>]> =>
-  derived(test, dependency<T>()(...path));
+  derived(test, dependency<T>()<P>(...path));
 
+/** Its dependency is a `"value"` one: `value` only has to fit within the type at `path`, so unlike
+ * {@link satisfies} it needn't account for the path possibly not existing. */
 export const equals = <T extends AnyParserValue, const P extends Path>(
   path: P,
   value: T
-): Derived<boolean, readonly [Dependency<T, P>]> =>
-  satisfies(path, current => current === value);
+): Derived<boolean, readonly [Dependency<T, P, "value">]> =>
+  derived(
+    (current: T) => current === value,
+    dependency<T>()<P, "value">(...path)
+  );
 
 /** Inverts a boolean `Derived` without touching its dependencies - what `unless` uses internally
  * to build on `when`'s own condition handling instead of duplicating it. */

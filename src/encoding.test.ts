@@ -20,9 +20,8 @@ describe("encodeArrays", () => {
     expect(encodeArray(["a", "bb"])).toBe("A.aB.bb");
   });
 
-  it("encodes null and undefined arrays as zero-length", () => {
+  it("encodes null arrays as zero-length", () => {
     expect(encodeArray([null])).toBe(".");
-    expect(encodeArray([undefined])).toBe(".");
   });
 
   it("nests: a array's content may itself be an encoded array sequence", () => {
@@ -31,7 +30,7 @@ describe("encodeArrays", () => {
     );
   });
 
-  it("encodes null arrays as zero-length", () => {
+  it("null roundtrip", () => {
     expect(decodeArray(encodeArray([null]))).toStrictEqual([null]);
   });
 
@@ -94,9 +93,8 @@ describe("encodeRecord", () => {
     expect(encodeRecord({ bb: "22", a: "1" })).toBe("B.bbB.22A.aA.1");
   });
 
-  it("encodes null and undefined values as zero-length", () => {
+  it("encodes null values as zero-length", () => {
     expect(encodeRecord({ k: null })).toBe("A.k.");
-    expect(encodeRecord({ k: undefined })).toBe("A.k.");
   });
 
   it("does not require escaping the delimiter character within keys or values", () => {

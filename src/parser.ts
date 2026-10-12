@@ -1,3 +1,4 @@
+import { isString } from "deep-guards";
 import type { Base64 } from "niall-utils/encoding";
 import { toAttrs } from "niall-utils/ui";
 
@@ -136,13 +137,12 @@ export const valueParser = <
 const resolveContentText = <Deps extends AnyDependencies>(
   text: string | Derived<string, Deps> | undefined,
   siblings: AnySiblingContext | undefined
-): string => {
-  if (text == null) return "";
-  if (typeof text === "string") return text;
-  return siblings == null
-    ? ""
-    : text.derive(...text.deps.map(dep => getPath(siblings, dep.path)));
-};
+): string =>
+  text == null || isString(text)
+    ? (text ?? "")
+    : siblings == null
+      ? ""
+      : text.derive(...text.deps.map(dep => getPath(siblings, dep.path)));
 
 /**
  * Re-resolves a `Derived` `text` and calls `onUpdate` with the new plain-string value whenever
@@ -154,7 +154,7 @@ const subscribeContentText = <Deps extends AnyDependencies>(
   siblings: AnySiblingContext | undefined,
   onUpdate: (text: string) => void
 ): void => {
-  if (siblings == null || text == null || typeof text === "string") return;
+  if (siblings == null || text == null || isString(text)) return;
   text.deps.forEach(dep => {
     subscribePath(siblings, dep.path, () => {
       onUpdate(resolveContentText(text, siblings));
